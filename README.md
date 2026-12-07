@@ -30,7 +30,7 @@ Também são distribuídos um `.deb` para instalação no sistema e um `.tar.gz`
 - **Catalogar livros digitais:** procura documentos soltos na raiz de Livros, extrai título e metadados, cria categorias automaticamente, renomeia em snake_case e move para o assunto correspondente. Atualiza agrupamentos, SQLite, índice e HTML, com barra de progresso. Também ocorre em segundo plano ao iniciar.
 - **Capa e apresentação:** ao selecionar um livro, exibe uma miniatura da primeira página do PDF ou da capa declarada do EPUB, com a descrição do documento ao lado. Na ausência de descrição, o PDF mostra o texto inicial, sem prefixo. Capas e textos ficam no SQLite; a catalogação automática e o botão Catalogar livros digitais preenchem apenas os dados ausentes, preservando os existentes. Documentos sem capa ou texto disponíveis são indicados na interface.
 
-Arquivos sem identificação suficiente vão para `a_classificar`. PDFs inválidos são informados e mantidos. Cópias byte a byte idênticas são separadas em `organizacao/duplicados` para revisão; versões diferentes, EPUBs e amostras são preservados. IDs, aliases de caminhos e diário de operações mantêm a continuidade das marcações. Movimentações verificam SHA-256 e revertem o arquivo se a transação do banco falhar. Livros em outras pastas, incluindo material original do MBA, não são varridos automaticamente.
+A classificação automática usa o título, o nome do arquivo e os metadados; quando as regras existentes não reconhecem o tema, infere uma categoria pelo assunto e, na ausência dele, pelo título. As categorias podem ser personalizadas pela árvore. PDFs inválidos são informados e mantidos. Cópias byte a byte idênticas são separadas em `organizacao/duplicados` para revisão; versões diferentes, EPUBs e amostras são preservados. IDs, aliases de caminhos e diário de operações mantêm a continuidade das marcações. Movimentações verificam SHA-256 e revertem o arquivo se a transação do banco falhar. Livros em outras pastas, incluindo material original do MBA, não são varridos automaticamente.
 
 O HTML é gerado ao lado da pasta Livros. Seu serviço aceita conexões somente em `127.0.0.1`, com token local para alterações. Configuração em `~/.local/share/catalogo_livros/config.json`; nunca deve ser versionada.
 
@@ -80,7 +80,7 @@ resumo, capa, anotações e progresso. Metadados adicionais ficam disponíveis n
 **Outros metadados (JSON)**. Alterações são gravadas no catálogo; os arquivos digitais
 não são reescritos. Categorias digitais acompanham a organização dos arquivos; **Alterar categoria**
 permite personalizá-las na árvore, movendo e conferindo o arquivo.
-Todos os novos livros recebem classificação automática. Nos físicos, a categoria
+Todos os novos livros recebem uma categoria. A classificação usa título, assunto e metadados, com uma categoria inferida pelo título como último recurso; categorias digitais e físicas podem ser personalizadas pela árvore, e cada livro pode ser movido para a categoria escolhida. Nos físicos, a categoria
 é sugerida após a consulta por ISBN e calculada também no cadastro manual. Você
 pode substituir a sugestão na árvore; a escolha vale só para aquele livro.
 Para livros físicos, personalize a categoria na árvore; **Nova categoria / subcategoria…**

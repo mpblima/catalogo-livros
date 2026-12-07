@@ -5,8 +5,8 @@ import java.sql.*;import java.util.*;
 final class LibraryCategories {
  static final String DIGITAL="livros_digitais",PHYSICAL="livros_fisicos";
  static boolean physical(String category){return category.equals(PHYSICAL)||category.startsWith(PHYSICAL+"/");}
- static String digital(String category){return category.equals(DIGITAL)||category.startsWith(DIGITAL+"/")?category:DIGITAL+"/"+(category.isBlank()?"a_classificar":category);}
- static String disk(String category){if(physical(category))throw new IllegalArgumentException("Escolha uma categoria de Livros digitais para este arquivo.");if(category.equals(DIGITAL))return "a_classificar";return category.startsWith(DIGITAL+"/")?category.substring(DIGITAL.length()+1):category;}
+ static String digital(String category){return category.equals(DIGITAL)||category.startsWith(DIGITAL+"/")?category:DIGITAL+"/"+(category.isBlank()?"conhecimentos_gerais/leitura":category);}
+ static String disk(String category){if(physical(category))throw new IllegalArgumentException("Escolha uma categoria de Livros digitais para este arquivo.");if(category.equals(DIGITAL))return "conhecimentos_gerais/leitura";return category.startsWith(DIGITAL+"/")?category.substring(DIGITAL.length()+1):category;}
  static String label(String path){return path.equals(DIGITAL)?"Livros digitais":path.equals(PHYSICAL)?"Livros físicos":path.substring(path.lastIndexOf('/')+1).replace('_',' ');}
  static void initialize(Connection c)throws SQLException{
   c.setAutoCommit(false);
