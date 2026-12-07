@@ -24,10 +24,21 @@ final class LibraryOrganizer {
   }
  }
  Map<String,Object> organize(Progress progress)throws Exception{return locked(progress,()->{
-  int moved=0,duplicates=0;var skipped=new ArrayList<String>();var changes=new ArrayList<Map<String,Object>>();
+  int moved=0,duplicates=0,reclassified=0;var skipped=new ArrayList<String>();var changes=new ArrayList<Map<String,Object>>();
   Map<String,Map<String,Object>> cache=cache();
-  // Move livros já existentes no antigo destino genérico para uma categoria válida.
-  for(var book:lib.books())if(book.section.equals(LibraryCategories.digital("a_classificar"))){Path from=lib.file(book);if(Files.isRegularFile(from)){String inferred=classifier.destination(book.title,book.filename,Biblioteca.JSON.readValue(book.metadata,Map.class));Path folder=safe(LibraryCategories.disk(LibraryCategories.digital(inferred)));Files.createDirectories(folder);Path target=unique(folder.resolve(from.getFileName()));relocateFile(from,target,"category_migration",sha256(from),cache,true);moved++;changes.add(Map.of("source",book.path,"destination",relative(target),"action","move"));}}
+  // Reclassify records left in the old placeholder category, in both collections.
+  for(var book:lib.books())if(LibraryCategories.unclassified(book.section)){
+   String inferred=classifier.destination(book.title,book.filename,Biblioteca.JSON.readValue(book.metadata,Map.class));
+   if(book.physical()){
+    String target=LibraryCategories.PHYSICAL+"/"+inferred;
+    try(var c=lib.connect()){
+     c.setAutoCommit(false);try{LibraryCategories.add(c,target);try(var q=c.prepareStatement("UPDATE books SET section=?,topic=?,updated=? WHERE id=? AND active=1")){q.setString(1,target);q.setString(2,LibraryCategories.PHYSICAL);q.setLong(3,System.currentTimeMillis());q.setString(4,book.id);if(q.executeUpdate()!=1)throw new IOException("Livro físico não encontrado durante a reclassificação");}c.commit();reclassified++;}catch(Exception e){c.rollback();throw e;}
+    }
+   }else{
+    Path from=lib.file(book);if(!Files.isRegularFile(from))continue;Path folder=safe(LibraryCategories.disk(LibraryCategories.digital(inferred)));Files.createDirectories(folder);Path target=unique(folder.resolve(from.getFileName()));relocateFile(from,target,"category_migration",sha256(from),cache,true);moved++;reclassified++;changes.add(Map.of("source",book.path,"destination",relative(target),"action","move"));
+   }
+  }
+  try(var c=lib.connect();var q=c.createStatement()){q.executeUpdate("DELETE FROM categories WHERE instr('/'||path||'/','/a_classificar/')>0");}
   try(var extractor=new DocumentExtractor()){
   List<Path> loose=new ArrayList<>();for(Path candidate:files(false))if(!known(candidate))loose.add(candidate);
    for(int i=0;i<loose.size();i++){Path file=loose.get(i);if(lib.excluded(relative(file)))continue;progress.update(i*35/Math.max(1,loose.size()),"Lendo documento: "+file.getFileName());if(!DocumentExtractor.recognizable(file)){skipped.add(file.getFileName()+": não é um PDF/EPUB legível");continue;}
@@ -42,7 +53,7 @@ final class LibraryOrganizer {
    var files=paths();var present=new HashSet<String>();for(int i=0;i<files.size();i++){var p=files.get(i);present.add(relative(p));progress.update(35+i*50/Math.max(1,files.size()),"Atualizando metadados: "+p.getFileName());try{indexOne(p,null,cache,extractor);progress.update(35+i*50/Math.max(1,files.size()),"Criando capa e apresentação: "+p.getFileName());BookPreview.ensureStored(lib,p);}catch(Exception e){skipped.add(relative(p)+": "+e.getMessage());}}
    try(var c=lib.connect();var q=c.prepareStatement("UPDATE books SET active=0 WHERE id=?");var s=c.createStatement();var rows=s.executeQuery("SELECT id,path FROM books WHERE active=1 AND section NOT LIKE 'livros_fisicos%' AND CASE WHEN json_valid(metadata_json) THEN COALESCE(json_extract(metadata_json,'$._cloud_missing'),0) ELSE 0 END=0")){while(rows.next())if(!present.contains(rows.getString(2))){q.setString(1,rows.getString(1));q.addBatch();}q.executeBatch();}
    progress.update(86,"Conferindo nomes e categorias");correctMismatches(cache);saveCache(cache);progress.update(90,"Agrupando formatos e amostras");int relations=BookGrouper.refresh(lib);progress.update(95,"Atualizando índice de pesquisa");lib.refreshSearchIndex();progress.update(98,"Atualizando catálogo HTML");new HtmlCatalog(lib).export();progress.update(100,"Catálogo e índice atualizados");
-   var result=new LinkedHashMap<String,Object>();result.put("moved",moved);result.put("duplicates",duplicates);result.put("files",changes);result.put("skipped",skipped);result.put("total",lib.books().size());result.put("relations",relations);return result;
+   var result=new LinkedHashMap<String,Object>();result.put("moved",moved);result.put("reclassified",reclassified);result.put("duplicates",duplicates);result.put("files",changes);result.put("skipped",skipped);result.put("total",lib.books().size());result.put("relations",relations);return result;
   }
  });}
  private boolean known(Path file)throws Exception{try(var c=lib.connect();var q=c.prepareStatement("SELECT 1 FROM books WHERE path=? AND active=1")){q.setString(1,relative(file));try(var r=q.executeQuery()){return r.next();}}}

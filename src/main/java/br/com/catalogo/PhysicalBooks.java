@@ -16,7 +16,7 @@ final class PhysicalBooks {
  }
  static String save(Biblioteca lib,Draft d)throws Exception{
   d.title=d.title.strip();if(d.title.isBlank())throw new IllegalArgumentException("Informe o título do livro.");if(d.page<1)throw new IllegalArgumentException("Página inválida.");if(!d.pages.isBlank()&&(!d.pages.matches("[0-9]{1,7}")||Integer.parseInt(d.pages)<1))throw new IllegalArgumentException("Número de páginas inválido.");if(d.isbn.isBlank()&&!d.barcode.isBlank())try{d.isbn=isbn(d.barcode);}catch(IllegalArgumentException ignored){}if(!d.isbn.isBlank())d.isbn=isbn(d.isbn);
-  String category=d.category.isBlank()||d.category.equals(LibraryCategories.PHYSICAL)?classify(d):d.category;if(!LibraryCategories.physical(category))throw new IllegalArgumentException("Escolha uma categoria de Livros físicos.");String id=UUID.randomUUID().toString().replace("-","");
+  String category=d.category.isBlank()||d.category.equals(LibraryCategories.PHYSICAL)||LibraryCategories.unclassified(d.category)?classify(d):d.category;if(!LibraryCategories.physical(category))throw new IllegalArgumentException("Escolha uma categoria de Livros físicos.");String id=UUID.randomUUID().toString().replace("-","");
   try(var c=lib.connect()){
    c.setAutoCommit(false);try{
     LibraryCategories.add(c,category);
